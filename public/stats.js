@@ -20,9 +20,9 @@ export function parseCsv(text) {
 }
 
 const COLS = {
-  date: ['heure de publication', 'publish time', 'date', 'created'],
+  date: ['heure de publication', 'publish time', 'date de publication', 'date', 'created'],
   type: ['type de publication', 'post type', 'type'],
-  texte: ['description', 'titre', 'title', 'texte', 'contenu', 'post'],
+  texte: ['description', 'titre', 'title', 'texte', 'contenu'],
   portee: ['couverture', 'reach', 'impressions', 'vues', 'views'],
   likes: ["j'aime", 'likes', 'reactions', 'réactions'],
   commentaires: ['commentaires', 'comments'],
@@ -36,19 +36,35 @@ export function toPosts(text, reseau) {
   const [head, ...lines] = parseCsv(text);
   const h = head.map(norm);
   const idx = {};
-  for (const [k, keys] of Object.entries(COLS)) idx[k] = h.findIndex((c) => keys.some((kw) => c.includes(norm(kw))));
+  // Les mots-clés sont essayés dans l'ordre : le premier trouvé gagne (« Description » avant « Post ID »).
+  for (const [k, keys] of Object.entries(COLS)) {
+    idx[k] = -1;
+    for (const kw of keys) { const i = h.findIndex((c) => c === norm(kw)) >= 0 ? h.findIndex((c) => c === norm(kw)) : h.findIndex((c) => c.includes(norm(kw))); if (i >= 0) { idx[k] = i; break; } }
+  }
+  // Dates JJ/MM/AAAA ou MM/JJ/AAAA : si un premier nombre dépasse 12, tout le fichier est en JJ/MM.
+  const iDate = idx.date;
+  const jourDabord = iDate >= 0 && lines.some((r) => Number((String(r[iDate]).match(/^(\d{1,2})\//) || [])[1]) > 12);
   const iRes = h.findIndex((c) => c === 'reseau' || c === 'network');
   if (idx.portee < 0) throw new Error('Colonne de portée introuvable (couverture, reach, impressions ou vues).');
   return lines.map((r) => {
     const p = { reseau: iRes >= 0 ? r[iRes] : reseau };
     for (const k of Object.keys(COLS)) p[k] = idx[k] < 0 ? '' : r[idx[k]];
     for (const k of ['portee', 'likes', 'commentaires', 'partages', 'enregistrements']) p[k] = num(p[k]);
-    p.date = p.date ? new Date(String(p.date).replace(' ', 'T')) : null;
+    p.date = lireDate(p.date, jourDabord);
+    p.heure = /\d{1,2}:\d{2}/.test(String(r[iDate] ?? ''));
     p.type = p.type || 'Post';
     p.interactions = p.likes + p.commentaires + p.partages + p.enregistrements;
     p.taux = p.portee ? p.interactions / p.portee : 0;
     return p;
   }).filter((p) => p.portee > 0);
+}
+
+function lireDate(v, jourDabord) {
+  const t = String(v ?? '').trim();
+  const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (m) { const [a, b] = jourDabord ? [m[2], m[1]] : [m[1], m[2]]; return new Date(+m[3], a - 1, +b, +(m[4] || 0), +(m[5] || 0)); }
+  const d = t ? new Date(t.replace(' ', 'T')) : null;
+  return d && !isNaN(d) ? d : null;
 }
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -68,7 +84,7 @@ export function analyser(posts) {
     const dates = ps.filter((p) => p.date && !isNaN(p.date)).sort((a, b) => a.date - b.date);
     const mi = Math.floor(dates.length / 2);
     const tri = [...ps].sort((a, b) => b.taux - a.taux);
-    const court = (p) => ({ texte: String(p.texte).slice(0, 80), type: p.type, portee: p.portee, taux: pct(p.taux) });
+    const court = (p) => ({ texte: Array.from(String(p.texte)).slice(0, 80).join(""), type: p.type, portee: p.portee, taux: pct(p.taux) });
     reseaux[nom] = {
       posts: ps.length,
       porteeMoyenne: Math.round(moy(ps.map((p) => p.portee))),
@@ -76,7 +92,7 @@ export function analyser(posts) {
       interactions: ps.reduce((s, p) => s + p.interactions, 0),
       formats: groupe(ps, (p) => p.type),
       jours: groupe(dates, (p) => JOURS[p.date.getDay()]),
-      creneaux: groupe(dates, (p) => { const h = p.date.getHours(); return h < 12 ? 'matin' : h < 17 ? 'après-midi' : 'soir'; }),
+      creneaux: groupe(dates.filter((p) => p.heure), (p) => { const h = p.date.getHours(); return h < 12 ? 'matin' : h < 17 ? 'après-midi' : 'soir'; }),
       tendancePortee: mi > 0 ? Math.round((moy(dates.slice(mi).map((p) => p.portee)) / moy(dates.slice(0, mi).map((p) => p.portee)) - 1) * 100) : 0,
       top: tri.slice(0, 3).map(court),
       flop: tri.slice(-3).reverse().map(court),
