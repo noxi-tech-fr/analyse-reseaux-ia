@@ -35,7 +35,7 @@ async function lancer() {
         <div class="kpi"><b>${s.posts}</b><small>posts analysés</small></div>
         <div class="kpi"><b>${s.porteeMoyenne}</b><small>vues en moyenne</small></div>
         <div class="kpi"><b>${s.tauxMoyen} %</b><small>d'engagement moyen</small></div>
-        <div class="kpi"><b>${s.tendancePortee >= 0 ? '+' : ''}${s.tendancePortee} %</b><small>portée, 2e moitié vs 1re</small></div>
+        <div class="kpi"><b>${s.tendancePortee == null ? 'n.s.' : (s.tendancePortee >= 0 ? '+' : '') + s.tendancePortee + ' %'}</b><small>portée, 2e moitié vs 1re</small></div>
       </div>
       <div class="cols">${barres('Par format', s.formats)}${barres('Par jour', s.jours)}${barres('Par créneau', s.creneaux)}</div>
       <div class="posts"><div><h3>🏆 Top 3</h3>${liste(s.top)}</div><div><h3>🔻 Flop 3</h3>${liste(s.flop)}</div></div>

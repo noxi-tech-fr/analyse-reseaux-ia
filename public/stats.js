@@ -67,6 +67,12 @@ function lireDate(v, jourDabord) {
   return d && !isNaN(d) ? d : null;
 }
 
+function tendance(dates, mi) {
+  if (mi < 3) return null;
+  const t = Math.round((moy(dates.slice(mi).map((p) => p.portee)) / moy(dates.slice(0, mi).map((p) => p.portee)) - 1) * 100);
+  return Number.isFinite(t) && Math.abs(t) <= 300 ? t : null;
+}
+
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const moy = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
 const pct = (x) => Math.round(x * 1000) / 10;
@@ -93,7 +99,8 @@ export function analyser(posts) {
       formats: groupe(ps, (p) => p.type),
       jours: groupe(dates, (p) => JOURS[p.date.getDay()]),
       creneaux: groupe(dates.filter((p) => p.heure), (p) => { const h = p.date.getHours(); return h < 12 ? 'matin' : h < 17 ? 'après-midi' : 'soir'; }),
-      tendancePortee: mi > 0 ? Math.round((moy(dates.slice(mi).map((p) => p.portee)) / moy(dates.slice(0, mi).map((p) => p.portee)) - 1) * 100) : 0,
+      // Tendance seulement si chaque moitié a au moins 3 posts, et jamais au-delà de ±300 % (quelques posts à 1 vue la faussent).
+      tendancePortee: tendance(dates, mi),
       top: tri.slice(0, 3).map(court),
       flop: tri.slice(-3).reverse().map(court),
     };
@@ -105,7 +112,7 @@ export function analyser(posts) {
 export function bilanSecours(stats) {
   const constats = [], actions = [];
   for (const [nom, s] of Object.entries(stats)) {
-    constats.push(`${nom} : ${s.posts} posts, ${s.tauxMoyen} % d'engagement moyen, portée ${s.tendancePortee >= 0 ? 'en hausse' : 'en baisse'} de ${Math.abs(s.tendancePortee)} %.`);
+    constats.push(`${nom} : ${s.posts} posts, ${s.tauxMoyen} % d'engagement moyen, ${s.tendancePortee == null ? 'tendance de portée non significative' : `portée ${s.tendancePortee >= 0 ? 'en hausse' : 'en baisse'} de ${Math.abs(s.tendancePortee)} %`}.`);
     if (s.formats[0]) actions.push(`${nom} : miser sur le format « ${s.formats[0].cle} » (${s.formats[0].taux} %).`);
     if (s.jours[0]) actions.push(`${nom} : publier le ${s.jours[0].cle}, ${s.creneaux[0]?.cle || ''}.`.replace(', .', '.'));
   }
