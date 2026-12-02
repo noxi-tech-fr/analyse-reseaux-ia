@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NoXi Insights</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>NoXi <span>Insights</span></h1>
+  <p>Dépose tes exports de stats Instagram et LinkedIn : le code calcule, l'IA restitue, tu valides.</p>
+</header>
+<main>
+  <section class="import">
+    <label class="drop" data-reseau="Instagram">📸 <b>Instagram</b><small>Export CSV (Meta Business Suite)</small><input type="file" accept=".csv,text/csv" hidden><em></em></label>
+    <label class="drop" data-reseau="LinkedIn">💼 <b>LinkedIn</b><small>Export CSV des posts</small><input type="file" accept=".csv,text/csv" hidden><em></em></label>
+  </section>
+  <div class="boutons"><button id="go" disabled>Analyser ✨</button><button id="demo" class="sec">Essayer avec la démo</button></div>
+  <p id="msg" role="status"></p>
+  <section id="bilan" hidden></section>
+  <section id="stats"></section>
+</main>
+<footer>Tes fichiers restent dans ton navigateur : seules les moyennes partent à l'IA. · <a href="https://github.com/noxi-tech-fr/analyse-reseaux-ia">Code</a></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
