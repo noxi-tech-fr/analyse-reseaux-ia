@@ -22,3 +22,15 @@ test('export LinkedIn de démo et analyse', () => {
 test('colonne de portée obligatoire', () => {
   assert.throws(() => toPosts('titre,likes\na,3\n', 'X'), /portée/);
 });
+test('export Meta réel : Description, dates MM/JJ, Reach', () => {
+  const csv = '"Post ID",Description,"Publish time","Post type",Date,Views,Reach,Likes,Shares,Comments,Saves\n1,"Mon post",11/16/2026 09:23,IG reel,Lifetime,274,214,5,0,0,0\n';
+  const [p] = toPosts(csv, 'Instagram');
+  assert.equal(p.texte, 'Mon post');
+  assert.equal(p.portee, 214);
+  assert.equal(p.date.getMonth(), 10); assert.equal(p.date.getDate(), 16); assert.equal(p.date.getHours(), 9);
+});
+test('dates JJ/MM sans heure : pas de créneau', () => {
+  const s = analyser(toPosts('Date;Impressions;Réactions\n24/11/2026;10;1\n2/12/2026;20;1\n', 'LinkedIn'));
+  assert.equal(s.LinkedIn.jours.length, 2);
+  assert.equal(s.LinkedIn.creneaux.length, 0);
+});
